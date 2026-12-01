@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>น้องจี · จดเวลา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;600&display=swap">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+:root{--bg:#FFF7F4;--card:#FFFFFF;--ink:#2A1A12;--mut:#7A6A62;--line:#EBD9D2;--pink:#C2255C;--pinkL:#FCE4EC;--purple:#6D3FD6;--gray:#8A7A72;--bad:#B3372C;--ok:#1F7A5A;color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--bg:#17110E;--card:#221915;--ink:#F6ECE6;--mut:#C2B0A6;--line:#3A2C26;--pinkL:#3A1626;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Sarabun,"Noto Sans Thai",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+h1,h2,b.k{font-family:Kanit,Sarabun,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:#2A1A12;color:#FFF8F2;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.top img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #F48FB1}
+.top h1{margin:0;font-size:18px;font-weight:600}
+.top small{display:block;color:#D9C6BA;font-size:12.5px}
+main{max-width:520px;margin:0 auto;padding:14px 14px 120px;display:flex;flex-direction:column;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 4px;font:600 15px Kanit,Sarabun,sans-serif;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#fff}
+.tabs button.ot[aria-pressed="true"]{background:var(--purple);border-color:var(--purple)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4}
+.cam video,.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.cam video{transform:scaleX(-1)}
+.shut{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:68px;height:68px;border-radius:50%;border:5px solid #fff;background:var(--pink);cursor:pointer}
+.retake{position:absolute;right:10px;top:10px;appearance:none;border:0;border-radius:99px;padding:6px 12px;background:rgba(0,0,0,.55);color:#fff;font:600 13px Sarabun,sans-serif;cursor:pointer}
+.alt{appearance:none;border:1.5px dashed var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;font:600 15px Sarabun,sans-serif;cursor:pointer;width:100%}
+.lock{display:flex;justify-content:space-between;align-items:center;background:var(--pinkL);border-radius:12px;padding:9px 12px;gap:8px}
+.lock span{color:var(--mut);font-size:13px}.lock b{font-size:15px;text-align:right}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--mut);font-weight:600}
+select,textarea,input[type=time]{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font:16px Sarabun,sans-serif}
+select{border-color:var(--pink)}
+textarea{min-height:76px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 14px Sarabun,sans-serif;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 4px;font:600 13.5px Sarabun,sans-serif;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+.seg button:disabled{opacity:.4}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:12.5px;color:var(--mut);margin:0}
+.warn{font-size:13px;color:var(--bad);margin:0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.go{appearance:none;border:0;width:100%;max-width:520px;display:block;margin:0 auto;border-radius:14px;padding:14px;background:var(--pink);color:#fff;font:700 17px Kanit,Sarabun,sans-serif;cursor:pointer}
+.go.ot{background:var(--purple)}
+.go:disabled{opacity:.5}
+.msg{text-align:center;padding:28px 10px}
+.msg h2{margin:0 0 6px;font-size:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><img src="https://raw.githubusercontent.com/wansirij-spec/pa-samai/main/nong_g_sticker_02.png" alt="" onerror="this.hidden=true"><div><h1 id="ttl">น้องจี · จดเวลา</h1><small id="who">กำลังเปิด…</small></div></header>
+<main>
+  <div class="tabs" role="group" aria-label="เลือกรายการ">
+    <button type="button" data-m="in" aria-pressed="true">📍 เช็คอิน</button>
+    <button type="button" data-m="out" aria-pressed="false">👋 เช็คเอาท์</button>
+    <button type="button" class="ot" data-m="ot" aria-pressed="false">🌙 โอที</button>
+  </div>
+
+  <section class="card" id="camCard">
+    <div class="cam" id="cam"><video id="vid" playsinline autoplay muted></video><img id="shot" alt="รูปที่ถ่าย" hidden><button type="button" class="shut" id="shut" aria-label="ถ่ายรูป"></button><button type="button" class="retake" id="retake" hidden>ถ่ายใหม่</button></div>
+    <button type="button" class="alt" id="altBtn" hidden>📷 เปิดกล้องถ่ายรูป</button>
+    <input type="file" id="file" accept="image/*" capture="user" hidden>
+    <div class="lock"><span>เวลา (จากเซิร์ฟเวอร์)</span><b id="tNow">--:--</b><span>🔒</span></div>
+    <div class="lock"><span>ตำแหน่ง</span><b id="gps">กำลังหาตำแหน่ง…</b><span>🔒</span></div>
+    <p class="hint">ถ่ายจากกล้องตอนนี้เท่านั้น เวลาและตำแหน่งประทับลงรูปให้เอง แก้ไม่ได้</p>
+  </section>
+
+  <section class="card" id="formCard">
+    <label class="f">สาขา <span class="hint" id="brHint"></span><select id="br"><option value="">— เลือกสาขา —</option></select></label>
+    <div id="otBox" hidden>
+      <div class="seg" role="group" aria-label="โอที">
+        <button type="button" data-p="start" aria-pressed="true">เริ่มตอนนี้</button>
+        <button type="button" data-p="end" aria-pressed="false">เลิกตอนนี้</button>
+        <button type="button" data-p="manual" aria-pressed="false">ใส่เวลาเอง</button>
+      </div>
+      <p class="hint" id="otInfo" style="margin-top:8px"></p>
+      <div class="two" id="otTimes" hidden style="margin-top:8px"><label class="f">เริ่ม<input type="time" id="otS"></label><label class="f">เลิก<input type="time" id="otE"></label></div>
+    </div>
+    <div id="mateBox"><label class="f">มากับใครไหม (ลงเช็คอินให้ด้วย)</label><div class="chips" id="mates"></div></div>
+    <label class="f"><span id="taskLbl">งานที่จะทำวันนี้ (ไม่บังคับ)</span><textarea id="tasks" placeholder="- วัดขนาดห้องยา"></textarea></label>
+    <p class="warn" id="err" hidden></p>
+  </section>
+
+  <section class="card msg" id="done" hidden><h2>บันทึกแล้วค่า 💕</h2><p class="hint" id="doneTxt"></p></section>
+</main>
+<div class="bar"><button type="button" class="go" id="go" disabled>ส่งเช็คอิน</button></div>
+
+<script>
+/* ===== ตั้งค่า: ใส่ 2 ค่านี้ก่อนอัปขึ้น GitHub ===== */
+const CONFIG = {
+  LIFF_ID: '2012890188-ehGbXz8T',
+  API: 'https://script.google.com/a/macros/vsqclinic.com/s/AKfycbx7LQEZqUjqu_wEqBcBsrd2E_mAezHcZcLdexnHCutZW2hFxtuX7JRGAKXoz4hu9N8P/exec'
+};
+/* =================================================== */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+let mode = 'in', phase = 'start', idToken = '', ctx = null, offset = 0, pos = null, photo = '', stream = null, mates = new Set();
+
+function nowSrv(){ return new Date(Date.now() + offset); }
+function hm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function thDate(d){ return d.toLocaleDateString('th-TH', { weekday:'short', day:'numeric', month:'short', year:'numeric' }); }
+function err(t){ $('err').textContent = t || ''; $('err').hidden = !t; }
+setInterval(() => { if (ctx) $('tNow').textContent = hm(nowSrv()) + ':' + pad(nowSrv().getSeconds()); }, 1000);
+
+async function api(method, data){
+  if (method === 'GET') {
+    const q = new URLSearchParams(Object.assign({ api: 'liff' }, data));
+    const r = await fetch(CONFIG.API + '?' + q.toString());
+    return r.json();
+  }
+  const r = await fetch(CONFIG.API + '?api=liff', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) });
+  return r.json();
+}
+
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  $('otBox').hidden = m !== 'ot';
+  $('mateBox').hidden = m !== 'in';
+  $('taskLbl').textContent = m === 'in' ? 'งานที่จะทำวันนี้ (ไม่บังคับ)' : m === 'out' ? 'งานที่ทำเสร็จ (ไม่บังคับ)' : 'งานโอที (ไม่บังคับ)';
+  $('ttl').textContent = m === 'in' ? 'เช็คอิน' : m === 'out' ? 'เช็คเอาท์' : 'โอที';
+  $('go').classList.toggle('ot', m === 'ot');
+  $('go').textContent = m === 'in' ? 'ส่งเช็คอิน' : m === 'out' ? 'ส่งเช็คเอาท์' : 'บันทึกโอที';
+  if (ctx) { pickBranch(); paintOT(); }
+  check();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { if (!b.disabled) { phase = b.dataset.p; paintOT(); check(); } });
+$('br').onchange = check;
+
+function paintOT(){
+  const o = ctx && ctx.openOT;
+  const endBtn = document.querySelector('.seg [data-p="end"]');
+  endBtn.disabled = !o;
+  if (!o && phase === 'end') phase = 'start';
+  if (o && phase === 'start' && mode === 'ot' && !paintOT.done) { phase = 'end'; paintOT.done = true; }
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === phase)));
+  $('otTimes').hidden = phase !== 'manual';
+  $('otInfo').textContent = o ? `มีโอทีค้างอยู่ เริ่ม ${o.in} ที่ ${o.branch || '-'}` : 'ยังไม่มีโอทีที่เริ่มไว้';
+}
+
+function pickBranch(){
+  const sel = $('br'), near = (ctx.near || [])[0];
+  let v = '';
+  if (mode === 'out' && ctx.openVisit) v = ctx.openVisit.branch;
+  else if (mode === 'ot' && ctx.openOT && phase === 'end') v = ctx.openOT.branch;
+  else if (near && near.d <= ctx.radius) v = near.key;
+  if (v && !sel.dataset.touched) sel.value = v;
+  $('brHint').textContent = near ? (near.d <= ctx.radius ? `· ใกล้ ${near.key} (${near.d} ม.) เลือกให้แล้ว แก้ได้` : `· ใกล้ที่สุด ${near.key} ห่าง ${(near.d/1000).toFixed(1)} กม.`) : '· เลือกเองได้';
+}
+$('br').addEventListener('change', () => { $('br').dataset.touched = '1'; });
+
+function fillForm(){
+  $('br').innerHTML = '<option value="">— เลือกสาขา —</option>' + ctx.branches.map(b => `<option value="${b.value}">${b.label}</option>`).join('');
+  $('mates').innerHTML = ctx.techs.map(t => `<button type="button" data-n="${t}" aria-pressed="false">พี่${t}</button>`).join('');
+  $('mates').onclick = e => { const b = e.target.closest('button'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); on ? mates.add(b.dataset.n) : mates.delete(b.dataset.n); };
+  pickBranch(); paintOT();
+}
+
+function check(){
+  let ok = !!photo && !!pos && !!ctx;
+  if (mode === 'in' && !$('br').value) ok = false;
+  if (mode === 'ot' && phase === 'manual' && (!$('otS').value || !$('otE').value)) ok = false;
+  $('go').disabled = !ok;
+}
+$('otS').oninput = check; $('otE').oninput = check;
+
+/* ---------- กล้อง ---------- */
+async function startCam(){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+    $('vid').srcObject = stream; $('vid').hidden = false; $('shut').hidden = false; $('altBtn').hidden = true;
+  } catch (e) {
+    $('vid').hidden = true; $('shut').hidden = true; $('altBtn').hidden = false;
+  }
+}
+function stamp(src, mirror){
+  const W = 1080, h = Math.round(W * src.h / src.w);
+  const c = document.createElement('canvas'); c.width = W; c.height = h;
+  const g = c.getContext('2d');
+  if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
+  g.drawImage(src.el, 0, 0, W, h);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const t = nowSrv(), near = (ctx && ctx.near || [])[0];
+  const lines = [thDate(t) + ' · ' + (ctx ? 'พี่' + ctx.nick : ''),
+    pos ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} ±${Math.round(pos.acc)} ม.` : 'ไม่มีตำแหน่ง',
+    near ? `ใกล้ ${near.key} · ${near.d < 1000 ? near.d + ' ม.' : (near.d/1000).toFixed(1) + ' กม.'}` : '',
+    'น้องจี · เวลาจากเซิร์ฟเวอร์'].filter(Boolean);
+  const bh = 100 + lines.length * 40;
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, h - bh, W, bh);
+  g.fillStyle = '#FFD43B'; g.font = '700 84px Kanit, sans-serif'; g.fillText(hm(t), 36, h - bh + 92);
+  g.fillStyle = '#FFFFFF'; g.font = '600 32px Sarabun, sans-serif';
+  lines.forEach((l, i) => g.fillText(l, 36, h - bh + 140 + i * 40));
+  return c.toDataURL('image/jpeg', 0.8);
+}
+$('shut').onclick = () => {
+  const v = $('vid'); if (!v.videoWidth) return;
+  photo = stamp({ el: v, w: v.videoWidth, h: v.videoHeight }, true);
+  $('shot').src = photo; $('shot').hidden = false; $('vid').hidden = true; $('shut').hidden = true; $('retake').hidden = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  check();
+};
+$('retake').onclick = () => { photo = ''; $('shot').hidden = true; $('retake').hidden = true; startCam(); check(); };
+$('altBtn').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const f = $('file').files[0]; if (!f) return;
+  if (Date.now() - f.lastModified > 3 * 60 * 1000) { err('ต้องถ่ายรูปใหม่ตอนนี้ ใช้รูปเก่าจากอัลบั้มไม่ได้ค่ะ'); $('file').value = ''; return; }
+  err('');
+  const im = new Image();
+  im.onload = () => { photo = stamp({ el: im, w: im.naturalWidth, h: im.naturalHeight }, false); $('shot').src = photo; $('shot').hidden = false; $('retake').hidden = false; $('altBtn').hidden = true; check(); };
+  im.src = URL.createObjectURL(f);
+};
+
+/* ---------- ตำแหน่ง ---------- */
+function getPos(){
+  return new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
+    p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), rej,
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
+}
+
+/* ---------- ส่ง ---------- */
+$('go').onclick = async () => {
+  $('go').disabled = true; $('go').textContent = 'กำลังส่ง…'; err('');
+  try {
+    const r = await api('POST', { idToken, mode, phase, photo, lat: pos.lat, lng: pos.lng, acc: pos.acc,
+      branch: $('br').value, mates: [...mates], tasks: $('tasks').value, otStart: $('otS').value, otEnd: $('otE').value });
+    if (!r.ok) throw new Error(r.error || 'ส่งไม่สำเร็จ');
+    const c = liff.getContext ? liff.getContext() : null;
+    let posted = false;
+    if (c && ['group', 'room', 'utou'].includes(c.type)) {
+      try { await liff.sendMessages([{ type: 'text', text: r.summary }]); posted = true; } catch (e) {}
+    }
+    $('camCard').hidden = true; $('formCard').hidden = true; document.querySelector('.tabs').hidden = true; document.querySelector('.bar').hidden = true;
+    $('done').hidden = false;
+    $('doneTxt').textContent = posted ? 'ส่งเข้ากลุ่มแล้ว น้องจีกำลังตอบในกลุ่มค่า' : 'บันทึกในระบบแล้ว (เปิดจากนอกกลุ่ม น้องจีจึงไม่ได้ตอบในกลุ่ม)';
+    setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 1800);
+  } catch (e) {
+    err(String(e.message || e)); $('go').disabled = false; setMode(mode);
+  }
+};
+
+/* ---------- เริ่ม ---------- */
+(async () => {
+  const m = new URLSearchParams(location.search).get('mode');
+  setMode(['in', 'out', 'ot'].includes(m) ? m : 'in');
+  try {
+    await liff.init({ liffId: CONFIG.LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    idToken = liff.getIDToken();
+  } catch (e) { $('who').textContent = 'เปิดไม่สำเร็จ กรุณาเปิดจากกลุ่ม LINE'; err(String(e.message || e)); return; }
+  startCam();
+  try { pos = await getPos(); $('gps').textContent = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} (±${Math.round(pos.acc)} ม.)`; }
+  catch (e) { $('gps').textContent = 'เปิดตำแหน่งไม่ได้'; err('กรุณาอนุญาตให้ LINE ใช้ตำแหน่ง แล้วเปิดหน้านี้ใหม่ค่ะ'); }
+  try {
+    const t0 = Date.now();
+    ctx = await api('GET', { idToken, lat: pos ? pos.lat : '', lng: pos ? pos.lng : '' });
+    if (!ctx.ok) throw new Error(ctx.error);
+    offset = ctx.now - Math.round((t0 + Date.now()) / 2);
+    $('who').textContent = 'พี่' + ctx.nick + ' · VSQ Technician';
+    fillForm(); check();
+  } catch (e) { err(String(e.message || e)); $('who').textContent = 'เชื่อมต่อน้องจีไม่ได้'; }
+})();
+</script>
+</body>
+</html>
