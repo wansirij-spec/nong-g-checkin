@@ -75,6 +75,7 @@ textarea{min-height:76px;resize:vertical}
 
   <section class="card" id="formCard">
     <label class="f">สาขา <span class="hint" id="brHint"></span><select id="br"><option value="">— เลือกสาขา —</option></select></label>
+    <div class="chips" id="brQuick" hidden></div>
     <div id="otBox" hidden>
       <div class="seg" role="group" aria-label="โอที">
         <button type="button" data-p="start" aria-pressed="true">เริ่มตอนนี้</button>
@@ -152,11 +153,19 @@ function pickBranch(){
   let v = '';
   if (mode === 'out' && ctx.openVisit) v = ctx.openVisit.branch;
   else if (mode === 'ot' && ctx.openOT && phase === 'end') v = ctx.openOT.branch;
-  else if (near && near.d <= ctx.radius) v = near.key;
+  const n2 = (ctx.near || [])[1];
+  const tight = near && n2 && n2.d <= ctx.radius && n2.d - near.d <= (ctx.close || 250);
+  if (!v && near && near.d <= ctx.radius && !tight) v = near.key;
   if (v && !sel.dataset.touched) sel.value = v;
-  $('brHint').textContent = near ? (near.d <= ctx.radius ? `· ใกล้ ${near.key} (${near.d} ม.) เลือกให้แล้ว แก้ได้` : `· ใกล้ที่สุด ${near.key} ห่าง ${(near.d/1000).toFixed(1)} กม.`) : '· เลือกเองได้';
+  if (tight && !sel.dataset.touched && mode === 'in') sel.value = '';
+  $('brHint').textContent = !near ? '· เลือกเองได้' : tight ? `· อยู่ใกล้หลายสาขา กดเลือกให้ถูกนะคะ`
+    : near.d <= ctx.radius ? `· ใกล้ ${near.key} (${near.d} ม.) เลือกให้แล้ว แก้ได้` : `· ใกล้ที่สุด ${near.key} ห่าง ${(near.d/1000).toFixed(1)} กม.`;
+  const quick = (ctx.near || []).filter(x => x.d <= Math.max(ctx.radius, 1500)).slice(0, 3);
+  $('brQuick').innerHTML = quick.map(x => `<button type="button" data-b="${x.key}" aria-pressed="${sel.value === x.key}">${x.key} · ${x.d < 1000 ? x.d + ' ม.' : (x.d/1000).toFixed(1) + ' กม.'}</button>`).join('');
+  $('brQuick').hidden = !quick.length;
 }
-$('br').addEventListener('change', () => { $('br').dataset.touched = '1'; });
+$('br').addEventListener('change', () => { $('br').dataset.touched = '1'; pickBranch(); });
+$('brQuick').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('br').value = b.dataset.b; $('br').dataset.touched = '1'; pickBranch(); check(); };
 
 function fillForm(){
   $('br').innerHTML = '<option value="">— เลือกสาขา —</option>' + ctx.branches.map(b => `<option value="${b.value}">${b.label}</option>`).join('');
