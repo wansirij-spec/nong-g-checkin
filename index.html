@@ -103,7 +103,7 @@ const CONFIG = {
 /* =================================================== */
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
-let mode = 'in', phase = 'start', idToken = '', ctx = null, offset = 0, pos = null, photo = '', stream = null, mates = new Set();
+let mode = 'in', phase = 'start', idToken = '', ctx = null, offset = 0, pos = null, photo = '', stream = null, mates = new Set(), base = null, shotAt = null;
 
 function nowSrv(){ return new Date(Date.now() + offset); }
 function hm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
@@ -135,7 +135,7 @@ function setMode(m){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { if (!b.disabled) { phase = b.dataset.p; paintOT(); check(); } });
-$('br').onchange = check;
+$('br').onchange = () => { restamp(); check(); };
 
 function paintOT(){
   const o = ctx && ctx.openOT;
@@ -163,6 +163,7 @@ function pickBranch(){
   const quick = (ctx.near || []).filter(x => x.d <= Math.max(ctx.radius, 1500)).slice(0, 3);
   $('brQuick').innerHTML = quick.map(x => `<button type="button" data-b="${x.key}" aria-pressed="${sel.value === x.key}">${x.key} · ${x.d < 1000 ? x.d + ' ม.' : (x.d/1000).toFixed(1) + ' กม.'}</button>`).join('');
   $('brQuick').hidden = !quick.length;
+  restamp();
 }
 $('br').addEventListener('change', () => { $('br').dataset.touched = '1'; pickBranch(); });
 $('brQuick').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('br').value = b.dataset.b; $('br').dataset.touched = '1'; pickBranch(); check(); };
@@ -191,40 +192,52 @@ async function startCam(){
     $('vid').hidden = true; $('shut').hidden = true; $('altBtn').hidden = false;
   }
 }
-function stamp(src, mirror){
+function shoot(src, mirror){
   const W = 1080, h = Math.round(W * src.h / src.w);
   const c = document.createElement('canvas'); c.width = W; c.height = h;
   const g = c.getContext('2d');
   if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
   g.drawImage(src.el, 0, 0, W, h);
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  const t = nowSrv(), near = (ctx && ctx.near || [])[0];
-  const lines = [thDate(t) + ' · ' + (ctx ? 'พี่' + ctx.nick : ''),
+  return c;
+}
+function stamp(){
+  const W = base.width, h = base.height;
+  const c = document.createElement('canvas'); c.width = W; c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(base, 0, 0);
+  const t = shotAt || nowSrv(), near = (ctx && ctx.near || [])[0];
+  const o = $('br').selectedOptions && $('br').selectedOptions[0];
+  const brName = $('br').value && o ? o.textContent : '';
+  const what = mode === 'in' ? 'เช็คอิน' : mode === 'out' ? 'เช็คเอาท์' : 'โอที';
+  const lines = [thDate(t) + ' · ' + (ctx && ctx.nick ? 'พี่' + ctx.nick : ''),
+    brName ? `📍 ${what} · ${brName}` : '',
     pos ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} ±${Math.round(pos.acc)} ม.` : 'ไม่มีตำแหน่ง',
-    near ? `ใกล้ ${near.key} · ${near.d < 1000 ? near.d + ' ม.' : (near.d/1000).toFixed(1) + ' กม.'}` : '',
+    !brName && near ? `ใกล้ ${near.key} · ${near.d < 1000 ? near.d + ' ม.' : (near.d/1000).toFixed(1) + ' กม.'}` : '',
     'น้องจี · เวลาจากเซิร์ฟเวอร์'].filter(Boolean);
-  const bh = 100 + lines.length * 40;
+  const bh = 124 + lines.length * 40;
   g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, h - bh, W, bh);
   g.fillStyle = '#FFD43B'; g.font = '700 84px Kanit, sans-serif'; g.fillText(hm(t), 36, h - bh + 92);
   g.fillStyle = '#FFFFFF'; g.font = '600 32px Sarabun, sans-serif';
   lines.forEach((l, i) => g.fillText(l, 36, h - bh + 140 + i * 40));
   return c.toDataURL('image/jpeg', 0.8);
 }
+// ประทับใหม่เมื่อเลือกสาขาหรือเปลี่ยนเมนู (เวลายังเป็นเวลาตอนถ่าย)
+function restamp(){ if (base) { photo = stamp(); $('shot').src = photo; } }
 $('shut').onclick = () => {
   const v = $('vid'); if (!v.videoWidth) return;
-  photo = stamp({ el: v, w: v.videoWidth, h: v.videoHeight }, true);
+  base = shoot({ el: v, w: v.videoWidth, h: v.videoHeight }, true); shotAt = nowSrv(); photo = stamp();
   $('shot').src = photo; $('shot').hidden = false; $('vid').hidden = true; $('shut').hidden = true; $('retake').hidden = false;
   if (stream) stream.getTracks().forEach(t => t.stop());
   check();
 };
-$('retake').onclick = () => { photo = ''; $('shot').hidden = true; $('retake').hidden = true; startCam(); check(); };
+$('retake').onclick = () => { photo = ''; base = null; shotAt = null; $('shot').hidden = true; $('retake').hidden = true; startCam(); check(); };
 $('altBtn').onclick = () => $('file').click();
 $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) return;
   if (Date.now() - f.lastModified > 3 * 60 * 1000) { err('ต้องถ่ายรูปใหม่ตอนนี้ ใช้รูปเก่าจากอัลบั้มไม่ได้ค่ะ'); $('file').value = ''; return; }
   err('');
   const im = new Image();
-  im.onload = () => { photo = stamp({ el: im, w: im.naturalWidth, h: im.naturalHeight }, false); $('shot').src = photo; $('shot').hidden = false; $('retake').hidden = false; $('altBtn').hidden = true; check(); };
+  im.onload = () => { base = shoot({ el: im, w: im.naturalWidth, h: im.naturalHeight }, false); shotAt = nowSrv(); photo = stamp(); $('shot').src = photo; $('shot').hidden = false; $('retake').hidden = false; $('altBtn').hidden = true; check(); };
   im.src = URL.createObjectURL(f);
 };
 
@@ -245,7 +258,10 @@ $('go').onclick = async () => {
     const c = liff.getContext ? liff.getContext() : null;
     let posted = false;
     if (c && ['group', 'room', 'utou'].includes(c.type)) {
-      try { await liff.sendMessages([{ type: 'text', text: r.summary }]); posted = true; } catch (e) {}
+      const msgs = [{ type: 'text', text: r.summary }];
+      if (r.photoUrl) msgs.unshift({ type: 'image', originalContentUrl: r.photoUrl, previewImageUrl: r.previewUrl || r.photoUrl });
+      try { await liff.sendMessages(msgs); posted = true; }
+      catch (e) { try { await liff.sendMessages([{ type: 'text', text: r.summary }]); posted = true; } catch (e2) {} }   // ส่งรูปไม่ผ่าน → ส่งข้อความอย่างเดียว
     }
     $('camCard').hidden = true; $('formCard').hidden = true; document.querySelector('.tabs').hidden = true; document.querySelector('.bar').hidden = true;
     $('done').hidden = false;
@@ -270,12 +286,13 @@ $('go').onclick = async () => {
   catch (e) { $('gps').textContent = 'เปิดตำแหน่งไม่ได้'; err('กรุณาอนุญาตให้ LINE ใช้ตำแหน่ง แล้วเปิดหน้านี้ใหม่ค่ะ'); }
   try {
     const t0 = Date.now();
-    ctx = await api('GET', { idToken, lat: pos ? pos.lat : '', lng: pos ? pos.lng : '' });
-    if (!ctx.ok) throw new Error(ctx.error);
+    const c0 = await api('GET', { idToken, lat: pos ? pos.lat : '', lng: pos ? pos.lng : '' });
+    if (!c0.ok) throw new Error(c0.error || 'น้องจีตอบกลับผิดพลาด');
+    ctx = c0;
     offset = ctx.now - Math.round((t0 + Date.now()) / 2);
     $('who').textContent = 'พี่' + ctx.nick + ' · VSQ Technician';
     fillForm(); check();
-  } catch (e) { err(String(e.message || e)); $('who').textContent = 'เชื่อมต่อน้องจีไม่ได้'; }
+  } catch (e) { ctx = null; err(String(e.message || e)); $('who').textContent = String(e.message || e).slice(0, 60) || 'เชื่อมต่อน้องจีไม่ได้'; check(); }
 })();
 </script>
 </body>
